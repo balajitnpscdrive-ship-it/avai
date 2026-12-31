@@ -2,7 +2,7 @@
    AVAI (அவை) — PWA Service Worker (Verified Asset List)
    Every asset listed below exists in ./frontend/ so install never fails.
    ============================================================================ */
-const CACHE_NAME = 'avai-pwa-v1';
+const CACHE_NAME = 'avai-pwa-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -43,8 +43,8 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first for HTML pages
-  if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
+  // Network-first for HTML pages and config.js (so URL updates never get stuck in cache)
+  if (req.mode === 'navigate' || url.pathname.endsWith('/config.js') || (req.headers.get('accept') || '').includes('text/html')) {
     event.respondWith(
       fetch(req)
         .then(res => {
