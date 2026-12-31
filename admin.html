@@ -21,6 +21,7 @@
         </div>
       </a>
       <div class="topbar-actions">
+        <button id="settings-top-btn" class="btn btn-primary btn-sm" style="display:none;" onclick="openTabById('school')">Settings</button>
         <a class="btn btn-outline-light btn-sm" href="./scoreboard.html" target="_blank">TV Scoreboard</a>
         <button id="logout-btn" class="btn btn-outline-light btn-sm" style="display:none;" onclick="logout()">Sign Out</button>
       </div>
@@ -109,15 +110,25 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Upload Branding Assets</div>
+          <div class="card-title">Upload Branding &amp; Stage Media (No Google Sheet Editing Required)</div>
           <div class="grid-2">
             <div class="field">
-              <label for="up-logo">School Logo</label>
-              <input id="up-logo" type="file" accept="image/*" onchange="uploadBrandAsset(this, 'logo_file_id')">
+              <label for="up-logo">School / College Logo (PNG/JPG/WebP, max 5 MB)</label>
+              <input id="up-logo" type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadBrandAsset(this, 'logo_file_id')">
             </div>
             <div class="field">
-              <label for="up-leader">Principal / Founder Portrait</label>
-              <input id="up-leader" type="file" accept="image/*" onchange="uploadBrandAsset(this, 'leader_photo_file_id')">
+              <label for="up-leader">Principal / Founder Portrait (PNG/JPG/WebP, max 5 MB)</label>
+              <input id="up-leader" type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadBrandAsset(this, 'leader_photo_file_id')">
+            </div>
+            <div class="field">
+              <label for="up-bg">Background Media (MP4 / WebM / GIF / Image, max 15 MB)</label>
+              <input id="up-bg" type="file" accept="video/mp4,video/webm,image/gif,image/png,image/jpeg,image/webp" onchange="uploadBrandAsset(this, 'background_file_id', 'background_mime')">
+              <span id="bg-status" style="font-size:0.78rem; color:var(--text-muted);"></span>
+            </div>
+            <div class="field">
+              <label for="up-audio">Background Audio (MP3 / WAV / OGG, max 15 MB)</label>
+              <input id="up-audio" type="file" accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg" onchange="uploadBrandAsset(this, 'audio_file_id')">
+              <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px; align-self:flex-start;" onclick="clearConfigKey('audio_file_id')">Reset Audio</button>
             </div>
           </div>
         </div>
@@ -165,11 +176,16 @@
       <!-- Students & Bulk QR -->
       <div id="tab-students" class="tab-pane">
         <div class="card">
-          <div class="card-title">Bulk Import Students (CSV Lines)</div>
+          <div class="card-title">Bulk Import Students (Upload CSV File)</div>
           <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">
-            One student per line: <code>StudentID,Name,Department,Section,HouseID,PIN</code>
+            CSV Columns: <code>StudentID,Name,Department,Section,HouseID,PIN</code> (header row optional).
           </p>
-          <textarea id="csv-input" rows="5" placeholder="STU-1001,Aarav Kumar,Grade 8,A,H-FALCONS,1234&#10;STU-1002,Meera S,Grade 8,A,H-TITANS,5678"></textarea>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+            <input id="stu-csv-file" type="file" accept=".csv,text/csv" style="max-width:340px;" onchange="loadCsvFileToBox(this, 'csv-input', 'stu-csv-info')">
+            <button type="button" class="btn btn-outline btn-sm" onclick="downloadTemplate('students')">Download Sample CSV</button>
+            <span id="stu-csv-info" style="font-size:0.8rem; color:var(--text-muted);"></span>
+          </div>
+          <textarea id="csv-input" rows="4" placeholder="STU-1001,Aarav Kumar,Grade 8,A,H-FALCONS,1234&#10;STU-1002,Meera S,Grade 8,A,H-TITANS,5678"></textarea>
           <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
             <button class="btn btn-primary" onclick="importStudents()">Import Students</button>
             <button class="btn btn-navy" onclick="printBulkQR()">Print Bulk QR Sheet (A4)</button>
@@ -184,7 +200,20 @@
       <!-- Users -->
       <div id="tab-users" class="tab-pane">
         <div class="card">
-          <div class="card-title">Create Teacher / Admin Account</div>
+          <div class="card-title">Bulk Import Staff / Teachers (Upload CSV File)</div>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">
+            CSV Columns: <code>UserID,Name,Department,Role,Password</code> (password min 8 chars; Role: Teacher or Admin).
+          </p>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+            <input id="staff-csv-file" type="file" accept=".csv,text/csv" style="max-width:340px;" onchange="loadCsvFileToBox(this, 'staff-csv-input', 'staff-csv-info')">
+            <button type="button" class="btn btn-outline btn-sm" onclick="downloadTemplate('staff')">Download Sample Staff CSV</button>
+            <span id="staff-csv-info" style="font-size:0.8rem; color:var(--text-muted);"></span>
+          </div>
+          <textarea id="staff-csv-input" rows="4" placeholder="teacher01,Priya Nair,Grade 8,Teacher,Pass@2026&#10;teacher02,Ravi Kumar,ALL,Teacher,Pass@2026"></textarea>
+          <button class="btn btn-primary" style="margin-top:10px;" onclick="importStaff()">Import Staff Accounts</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Create Single Teacher / Admin Account</div>
           <div class="grid-4">
             <div class="field"><label for="u-id">User ID</label><input id="u-id" placeholder="teacher01"></div>
             <div class="field"><label for="u-name">Full Name</label><input id="u-name" placeholder="Staff Name"></div>
@@ -265,10 +294,62 @@
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
-      btn.classList.add('active');
+      if (btn) btn.classList.add('active');
       if (name === 'audit') loadAuditTab();
       if (name === 'students') loadStudents();
       if (name === 'overview') loadOverview();
+    }
+
+    function openTabById(name) {
+      const btn = Array.from(document.querySelectorAll('.tab-btn')).find(b => (b.getAttribute('onclick') || '').indexOf("'" + name + "'") !== -1);
+      openTab(name, btn);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function parseCsvLines(raw) {
+      const rows = [];
+      String(raw || '').split(/\r?\n/).forEach(line => {
+        if (!line.trim()) return;
+        const cells = [];
+        let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = !inQ;
+          } else if (ch === ',' && !inQ) {
+            cells.push(cur.trim()); cur = '';
+          } else cur += ch;
+        }
+        cells.push(cur.trim());
+        rows.push(cells);
+      });
+      return rows;
+    }
+
+    function loadCsvFileToBox(input, boxId, infoId) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = String(e.target.result || '');
+        document.getElementById(boxId).value = text.trim();
+        const count = parseCsvLines(text).length;
+        document.getElementById(infoId).textContent = 'Loaded ' + file.name + ' (' + count + ' row(s))';
+        AVAI.toast('CSV loaded into preview. Click Import to save.', 'success');
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadTemplate(kind) {
+      const content = kind === 'staff'
+        ? 'UserID,Name,Department,Role,Password\nteacher01,Sample Teacher,Grade 8,Teacher,ChangeMe@2026\n'
+        : 'StudentID,Name,Department,Section,HouseID,PIN\nSTU-1001,Sample Student,Grade 8,A,H-HOUSE1,1234\n';
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = kind === 'staff' ? 'AVAI_Staff_Template.csv' : 'AVAI_Students_Template.csv';
+      a.click();
     }
 
     async function login() {
@@ -297,6 +378,7 @@
       document.getElementById('app-view').style.display = 'none';
       document.getElementById('login-view').style.display = 'block';
       document.getElementById('logout-btn').style.display = 'none';
+      document.getElementById('settings-top-btn').style.display = 'none';
     }
 
     async function bootAdmin() {
@@ -318,6 +400,7 @@
       document.getElementById('login-view').style.display = 'none';
       document.getElementById('app-view').style.display = 'block';
       document.getElementById('logout-btn').style.display = 'inline-flex';
+      document.getElementById('settings-top-btn').style.display = 'inline-flex';
 
       renderHouses();
       renderCategories();
@@ -366,22 +449,35 @@
       } else AVAI.toast((res && res.error) || 'Save failed.', 'error');
     }
 
-    function uploadBrandAsset(input, configKey) {
+    function uploadBrandAsset(input, configKey, mimeConfigKey) {
       const file = input.files && input.files[0];
       if (!file) return;
+      AVAI.toast('Uploading ' + file.name + '...', 'info');
       const reader = new FileReader();
       reader.onload = async (e) => {
         const res = await AVAI.call('uploadMedia', {
           data: { base64Data: e.target.result, mimeType: file.type, fileName: file.name, isBranding: true }
         });
         if (res && res.success) {
-          const updates = {}; updates[configKey] = res.fileId;
+          const updates = {};
+          updates[configKey] = res.fileId;
+          if (mimeConfigKey) updates[mimeConfigKey] = res.mimeType || file.type;
           await AVAI.call('saveSchoolConfig', { updates });
-          AVAI.toast('Branding asset updated.', 'success');
+          AVAI.toast('Uploaded and saved!', 'success');
+          if (configKey === 'background_file_id') {
+            document.getElementById('bg-status').textContent = 'Active: ' + file.name;
+          }
           await bootAdmin();
         } else AVAI.toast((res && res.error) || 'Upload failed.', 'error');
       };
       reader.readAsDataURL(file);
+    }
+
+    async function clearConfigKey(configKey) {
+      const updates = {}; updates[configKey] = '';
+      const res = await AVAI.call('saveSchoolConfig', { updates });
+      if (res && res.success) { AVAI.toast('Reset to default.', 'success'); await bootAdmin(); }
+      else AVAI.toast((res && res.error) || 'Failed.', 'error');
     }
 
     function renderHouses() {
@@ -451,17 +547,35 @@
 
     async function importStudents() {
       const raw = document.getElementById('csv-input').value.trim();
-      if (!raw) { AVAI.toast('Paste CSV rows first.', 'error'); return; }
-      const students = raw.split(/\r?\n/).map(line => {
-        const p = line.split(',').map(x => x.trim());
-        return { studentId: p[0], name: p[1], department: p[2], section: p[3], houseId: p[4], pin: p[5] };
-      }).filter(s => s.studentId && s.name);
+      if (!raw) { AVAI.toast('Upload a CSV file or paste rows first.', 'error'); return; }
+      const rows = parseCsvLines(raw);
+      const students = rows.filter((p, i) => !(i === 0 && String(p[0]).toLowerCase() === 'studentid'))
+        .map(p => ({ studentId: p[0], name: p[1], department: p[2], section: p[3], houseId: p[4], pin: p[5] }))
+        .filter(s => s.studentId && s.name);
       const res = await AVAI.call('bulkImportStudents', { students });
       if (res && res.success) {
         AVAI.toast('Imported ' + res.imported + ' students (skipped ' + res.skipped + ').', 'success');
         document.getElementById('csv-input').value = '';
+        document.getElementById('stu-csv-file').value = '';
+        document.getElementById('stu-csv-info').textContent = '';
         await loadStudents();
       } else AVAI.toast((res && res.error) || 'Import failed.', 'error');
+    }
+
+    async function importStaff() {
+      const raw = document.getElementById('staff-csv-input').value.trim();
+      if (!raw) { AVAI.toast('Upload a Staff CSV file or paste rows first.', 'error'); return; }
+      const rows = parseCsvLines(raw);
+      const staff = rows.filter((p, i) => !(i === 0 && String(p[0]).toLowerCase() === 'userid'))
+        .map(p => ({ userId: p[0], name: p[1], department: p[2], role: p[3], password: p[4] }))
+        .filter(u => u.userId && u.password);
+      const res = await AVAI.call('bulkImportStaff', { staff });
+      if (res && res.success) {
+        AVAI.toast('Imported ' + res.imported + ' staff (skipped ' + res.skipped + (res.invalid ? ', invalid ' + res.invalid : '') + ').', 'success');
+        document.getElementById('staff-csv-input').value = '';
+        document.getElementById('staff-csv-file').value = '';
+        document.getElementById('staff-csv-info').textContent = '';
+      } else AVAI.toast((res && res.error) || 'Staff import failed.', 'error');
     }
 
     async function printBulkQR() {
